@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi presupuesto quincenal</title>
+<meta name="claude:search" content="Calculadora de presupuesto quincenal en pesos colombianos para ingresos variables. Se llenan ingresos recientes, gastos fijos, deudas, fondo de emergencia y metas de ahorro, y la página reparte la quincena en sobres: qué pagar, cuánto ahorrar para cada meta y cuánto queda libre para gastar. Estilo de caja de farmacia en verde esmeralda, rosa pálido y negro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef6f1);--em:light-dark(#00a86b,#14c784);--pk:light-dark(#ffd6e0,#3a1a24);--line:light-dark(#0b0b0b,#2c4a3c);--soft:light-dark(#f3f7f5,#0b2219);--mute:light-dark(#4b5a53,#9fb5aa);--bad:light-dark(#c2183c,#ff6b8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:600}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--em);color:#04140d;padding:28px 0 24px}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{max-width:62ch;margin:10px 0 0;font-size:17px}
+.top{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.top button{background:#fff;color:#04140d;border-color:#04140d}
+</style>
+<header><div class="wrap">
+<h1>Mi presupuesto quincenal</h1>
+<p>Para ingresos que cambian: planea con lo que <b>seguro</b> ganas, paga primero lo fijo, ahórrale a tus metas y gasta tranquila lo que queda libre.</p>
+<div class="top"><button id="bEj">Cargar ejemplo</button><button id="bClr">Empezar en blanco</button><button id="bCopy">Copiar resumen</button></div>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;padding:28px 20px 40px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:2px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h2{font-size:22px;margin-bottom:4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.row{display:grid;gap:8px;align-items:end;margin-bottom:8px}
+.r3{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr) 44px}
+.r4{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.q6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.r3,.r4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.r3 .x,.r4 .x{grid-column:span 2}.q6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.x{padding:0;font-size:20px;line-height:1}
+.add{border-style:dashed;width:100%;margin-top:4px}
+.cols{font-size:12px;color:var(--mute);font-weight:600}
+@media(max-width:600px){.cols{display:none}}
+.sample{font-size:13px;color:var(--mute);margin:0 0 10px}
+</style>
+<div class="wrap grid" style="padding-left:20px;padding-right:20px">
+<form id="f" onsubmit="return false">
+
+<p class="sample" id="sampleNote">Los valores que ves son de ejemplo: cámbialos por los tuyos. Se guardan solo en este navegador.</p>
+
+<div class="card">
+<h2>1. Lo que ganas</h2>
+<p class="hint">Como tu ingreso varía, anota lo que recibiste en tus últimas quincenas. Así calculamos un ingreso "seguro" para planear.</p>
+<div class="q6" id="hist"></div>
+<div class="row r2" style="margin-top:12px">
+<div><label for="actual">Lo que recibiste esta quincena</label><input id="actual" inputmode="numeric" placeholder="$ 0"></div>
+<div><label for="metodo">Planear con</label><select id="metodo"><option value="min">La quincena más baja (más seguro)</option><option value="prom">Promedio menos 10%</option><option value="avg">El promedio</option></select></div>
+</div>
+</div>
+
+<div class="card">
+<h2>2. Gastos fijos</h2>
+<p class="hint">Lo que pagas sí o sí: arriendo, servicios, celular, colegio, cuotas de suscripciones.</p>
+<div class="row r3 cols"><span>Gasto</span><span>Valor</span><span>Cada</span><span></span></div>
+<div id="fijos"></div><button class="add" data-add="fijos">+ Agregar gasto fijo</button>
+</div>
+
+<div class="card">
+<h2>3. Gastos del día a día</h2>
+<p class="hint">Lo que cambia pero no puedes dejar de gastar: mercado, transporte, medicamentos, cosas de los niños.</p>
+<div class="row r3 cols"><span>Gasto</span><span>Valor aprox.</span><span>Cada</span><span></span></div>
+<div id="vars"></div><button class="add" data-add="vars">+ Agregar gasto</button>
+</div>
+
+<div class="card">
+<h2>4. Deudas</h2>
+<p class="hint">Tarjetas, créditos, préstamos. Anota la cuota mensual y cuánto debes en total.</p>
+<div class="row r3 cols"><span>Deuda</span><span>Cuota mensual</span><span>Saldo total</span><span></span></div>
+<div id="deudas"></div><button class="add" data-add="deudas">+ Agregar deuda</button>
+</div>
+
+<div class="card">
+<h2>5. Fondo de emergencia</h2>
+<p class="hint">Plata guardada solo para imprevistos (enfermedad, quincena mala, daño). Lo normal es tener de 3 a 6 meses de gastos básicos.</p>
+<div class="row r2">
+<div><label for="efMeses">Meses que quiero cubrir</label><select id="efMeses"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></div>
+<div><label for="efTengo">Lo que ya tengo guardado</label><input id="efTengo" inputmode="numeric" placeholder="$ 0"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>6. Mis metas</h2>
+<p class="hint">Lo que quieres lograr. Ponlas en orden de importancia: la primera recibe plata primero.</p>
+<div class="row r4 cols"><span>Meta</span><span>Cuesta</span><span>Ya tengo</span><span>Para cuándo</span><span></span></div>
+<div id="metas"></div><button class="add" data-add="metas">+ Agregar meta</button>
+</div>
+
+<div class="card">
+<h2>7. Gustos</h2>
+<p class="hint">Plata para ti sin culpa: salir, ropa, antojos. Si lo dejas en 0, te diremos cuánto te queda libre.</p>
+<div class="row r2"><div><label for="gusto">Quisiera tener por quincena</label><input id="gusto" inputmode="numeric" placeholder="$ 0"></div></div>
+</div>
+</form>
+
+<style>
+.res{position:sticky;top:16px;align-self:start}
+@media(max-width:900px){.res{position:static}}
+.big{background:var(--pk);border:2px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.big .k{font-size:15px;font-weight:600}
+.big .v{font-size:clamp(36px,6vw,52px);font-weight:800;line-height:1.05;margin:4px 0}
+.big p{margin:6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.kpi{border:2px solid var(--line);border-radius:8px;padding:12px}
+.kpi b{display:block;font-size:22px;font-weight:800}
+.kpi span{font-size:13px;color:var(--mute)}
+.sob{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sob:last-child{border-bottom:0}
+.sob .n{width:28px;height:28px;border-radius:50%;background:var(--em);color:#04140d;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sob small{display:block;color:var(--mute);font-size:13px}
+.sob .m{font-weight:800;text-align:end}
+.bar{display:flex;height:22px;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+td.num{text-align:end;font-weight:600;white-space:nowrap}
+.ok{color:var(--em);font-weight:700}.warn{color:var(--bad);font-weight:700}
+ul.tips{padding-left:20px;margin:0}ul.tips li{margin-bottom:8px}
+.disc{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<aside class="res">
+<div class="big"><div class="k">Puedes gastar libremente esta quincena</div><div class="v" id="libre">$ 0</div><p id="libreTxt"></p></div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><h2>Reparte tu quincena así</h2><p class="hint">Apenas te paguen, separa la plata en este orden (en cuentas o "bolsillos" distintos).</p><div id="sobres"></div></div>
+<div class="card"><h2>Cómo se ve tu quincena</h2><div class="bar" id="bar"></div><div class="leg" id="leg"></div><p class="hint" id="regla" style="margin-top:10px"></p></div>
+<div class="card"><h2>Tus metas</h2><div id="metasRes"></div></div>
+<div class="card"><h2>Qué hacer con tu dinero</h2><ul class="tips" id="tips"></ul></div>
+<p class="disc">Esta calculadora es una guía para organizarte; no reemplaza la asesoría de un profesional financiero.</p>
+</aside>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Math.round(n||0));
+const num=s=>{const d=String(s??'').replace(/[^\d]/g,'');return d?parseInt(d,10):0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='presupuestoQuincenal.v1';
+const hoy=new Date();
+const enMeses=m=>{const d=new Date(hoy.getFullYear(),hoy.getMonth()+m,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+
+const ejemplo={hist:[1400000,1100000,1650000,1250000,1300000,1500000],actual:1600000,metodo:'min',efMeses:'3',efTengo:300000,gusto:100000,
+fijos:[{n:'Arriendo',v:700000,f:'m'},{n:'Servicios',v:180000,f:'m'},{n:'Celular e internet',v:90000,f:'m'}],
+vars:[{n:'Mercado',v:250000,f:'q'},{n:'Transporte',v:60000,f:'q'}],
+deudas:[{n:'Tarjeta de crédito',v:150000,s:1200000}],
+metas:[{n:'Curso / estudio',v:800000,t:0,d:enMeses(4)},{n:'Viaje de vacaciones',v:2000000,t:200000,d:enMeses(10)}]};
+const vacio={hist:['','','','','',''],actual:'',metodo:'min',efMeses:'3',efTengo:'',gusto:'',fijos:[{n:'',v:'',f:'m'}],vars:[{n:'',v:'',f:'q'}],deudas:[],metas:[{n:'',v:'',t:'',d:enMeses(6)}]};
+
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+const usandoEjemplo=!S;
+if(!S)S=structuredClone(ejemplo);
+$('sampleNote').hidden=!usandoEjemplo;
+
+const show=v=>v===''||v==null?'':new Intl.NumberFormat('es-CO').format(num(v));
+const freq=f=>`<select data-k="f"><option value="q"${f==='q'?' selected':''}>Quincena</option><option value="m"${f==='m'?' selected':''}>Mes</option></select>`;
+const rowsDef={
+fijos:(r,i)=>`<div class="row r3" data-l="fijos" data-i="${i}"><input data-k="n" placeholder="Ej: arriendo" value="${esc(r.n)}" aria-label="Gasto"><input data-k="v" data-m inputmode="numeric" placeholder="$ 0" value="${show(r.v)}" aria-label="Valor">${freq(r.f)}<button class="x" data-del aria-label="Quitar">×</button></div>`,
+vars:(r,i)=>rowsDef.fijos(r,i).replace('data-l="fijos"','data-l="vars"').replace('Ej: arriendo','Ej: mercado'),
+deudas:(r,i)=>`<div class="row r3" data-l="deudas" data-i="${i}"><input data-k="n" placeholder="Ej: tarjeta" value="${esc(r.n)}" aria-label="Deuda"><input data-k="v" data-m inputmode="numeric" placeholder="Cuota/mes" value="${show(r.v)}" aria-label="Cuota mensual"><input data-k="s" data-m inputmode="numeric" placeholder="Saldo" value="${show(r.s)}" aria-label="Saldo total"><button class="x" data-del aria-label="Quitar">×</button></div>`,
+metas:(r,i)=>`<div class="row r4" data-l="metas" data-i="${i}"><input data-k="n" placeholder="Ej: viaje" value="${esc(r.n)}" aria-label="Meta"><input data-k="v" data-m inputmode="numeric" placeholder="$ 0" value="${show(r.v)}" aria-label="Cuesta"><input data-k="t" data-m inputmode="numeric" placeholder="$ 0" value="${show(r.t)}" aria-label="Ya tengo"><input data-k="d" type="month" value="${esc(r.d)}" aria-label="Para cuándo"><button class="x" data-del aria-label="Quitar">×</button></div>`};
+const blank={fijos:{n:'',v:'',f:'m'},vars:{n:'',v:'',f:'q'},deudas:{n:'',v:'',s:''},metas:{n:'',v:'',t:'',d:enMeses(6)}};
+
+function drawForm(){
+$('hist').innerHTML=S.hist.map((v,i)=>`<div><label for="h${i}">Quincena ${i+1}</label><input id="h${i}" data-h="${i}" data-m inputmode="numeric" placeholder="$ 0" value="${show(v)}"></div>`).join('');
+for(const k of ['fijos','vars','deudas','metas'])$(k).innerHTML=S[k].map(rowsDef[k]).join('');
+$('actual').value=show(S.actual);$('metodo').value=S.metodo;$('efMeses').value=S.efMeses;$('efTengo').value=show(S.efTengo);$('gusto').value=show(S.gusto);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const form=$('f');
+form.addEventListener('input',e=>{
+const t=e.target;
+if(t.dataset.h!=null)S.hist[+t.dataset.h]=t.value;
+else if(['actual','metodo','efMeses','efTengo','gusto'].includes(t.id))S[t.id]=t.value;
+else{const row=t.closest('[data-l]');if(row)S[row.dataset.l][+row.dataset.i][t.dataset.k]=t.value}
+save();calc();
+});
+form.addEventListener('focusout',e=>{const t=e.target;if(t.hasAttribute('data-m')&&t.value)t.value=show(t.value)});
+form.addEventListener('click',e=>{
+const a=e.target.closest('[data-add]');if(a){S[a.dataset.add].push({...blank[a.dataset.add]});drawForm();save();calc();return}
+if(e.target.closest('[data-del]')){const row=e.target.closest('[data-l]');S[row.dataset.l].splice(+row.dataset.i,1);drawForm();save();calc()}
+});
+$('bEj').onclick=()=>{S=structuredClone(ejemplo);$('sampleNote').hidden=false;drawForm();save();calc()};
+$('bClr').onclick=()=>{S=structuredClone(vacio);$('sampleNote').hidden=true;drawForm();save();calc()};
+
+let resumen='';
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(resumen);$('bCopy').textContent='¡Copiado!'}catch(e){$('bCopy').textContent='No se pudo copiar'}setTimeout(()=>$('bCopy').textContent='Copiar resumen',1800)};
+
+const porQ=r=>r.f==='m'?num(r.v)/2:num(r.v);
+function quincenasHasta(ym){if(!ym)return 12;const [y,m]=ym.split('-').map(Number);const fin=new Date(y,m,0);const d=(fin-hoy)/864e5;return Math.max(1,Math.floor(d/15.2))}
+const nombreMes=q=>{const d=new Date(hoy.getTime()+q*15.2*864e5);return d.toLocaleDateString('es-CO',{month:'long',year:'numeric'})};
+
+function calc(){
+const h=S.hist.map(num).filter(v=>v>0);
+const avg=h.length?h.reduce((a,b)=>a+b,0)/h.length:0;
+const min=h.length?Math.min(...h):0;
+let base=S.metodo==='min'?min:S.metodo==='prom'?avg*0.9:avg;
+const actual=num(S.actual);
+if(!base)base=actual;
+const ingreso=actual||base;
+const plan=Math.min(ingreso,base||ingreso);
+const extra=Math.max(0,ingreso-plan);
+
+const fijos=S.fijos.reduce((a,r)=>a+porQ(r),0);
+const vars=S.vars.reduce((a,r)=>a+porQ(r),0);
+const deudasQ=S.deudas.reduce((a,r)=>a+num(r.v)/2,0);
+const deudaTotal=S.deudas.reduce((a,r)=>a+num(r.s),0);
+const basicos=fijos+vars+deudasQ;
+const efMeta=(fijos+vars+deudasQ)*2*num(S.efMeses);
+const efTengo=num(S.efTengo);
+const efFalta=Math.max(0,efMeta-efTengo);
+
+let resto=plan-basicos;
+const deficit=resto<0?-resto:0;resto=Math.max(0,resto);
+
+let ef=efFalta>0?Math.min(efFalta,Math.round(plan*0.10),resto):0;resto-=ef;
+
+const metas=S.metas.filter(m=>num(m.v)>0||m.n).map(m=>{const falta=Math.max(0,num(m.v)-num(m.t));const q=quincenasHasta(m.d);return{...m,falta,q,req:falta/q,asig:0}});
+const gustoQ=num(S.gusto);
+const reservaGusto=Math.min(resto,gustoQ>0?gustoQ:Math.round(plan*0.05));
+let paraMetas=Math.max(0,resto-reservaGusto);
+for(const m of metas){m.asig=Math.min(m.req,paraMetas);paraMetas-=m.asig}
+const ahorroMetas=metas.reduce((a,m)=>a+m.asig,0);
+resto-=ahorroMetas;
+const libre=Math.max(0,resto);
+
+let exEF=0,exDeuda=0,exMetas=0,exGusto=0;
+if(extra>0){
+const efPend=Math.max(0,efFalta-ef);
+if(efPend>0){exEF=Math.min(efPend,extra*0.5)}
+const r1=extra-exEF;
+if(deudaTotal>0){exDeuda=r1*0.4}
+const metasPend=metas.reduce((a,m)=>a+Math.max(0,m.req-m.asig),0);
+exMetas=Math.min(metasPend>0?metasPend:r1*0.4,(r1-exDeuda)*0.75);
+if(metasPend===0&&deudaTotal===0&&efPend===0)exMetas=r1*0.6;
+exGusto=extra-exEF-exDeuda-exMetas;
+let sobra=exMetas;for(const m of metas){const add=Math.min(Math.max(0,m.req-m.asig),sobra);m.asig+=add;sobra-=add}
+if(sobra>0&&metas.length)metas[0].asig+=sobra;
+}
+const totalLibre=libre+exGusto;
+
+$('libre').textContent=fmt(totalLibre);
+$('libreTxt').innerHTML=deficit>0?`<span class="warn">Te faltan ${fmt(deficit)} para cubrir lo básico.</span> Revisa los consejos abajo.`:
+`Ya descontaste gastos fijos, deudas y ahorro. ${extra>0?`Incluye ${fmt(exGusto)} de lo que ganaste de más.`:''}`;
+
+$('kpis').innerHTML=[
+['Ingreso seguro para planear',fmt(base)],
+['Esta quincena',fmt(ingreso)+(extra>0?` <span class="ok">+${fmt(extra)}</span>`:'')],
+['Lo básico (fijos + día a día + deudas)',fmt(basicos)],
+['Ahorro total esta quincena',fmt(ef+exEF+metas.reduce((a,m)=>a+m.asig,0))]
+].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+
+const s=[
+['Gastos fijos','Arriendo, servicios y demás',fijos],
+['Día a día','Mercado, transporte…',vars],
+['Cuotas de deudas','Mitad de la cuota mensual cada quincena',deudasQ],
+['Fondo de emergencia',efFalta>0?`Te faltan ${fmt(efFalta)} para ${S.efMeses} meses`:'¡Completo! Ya no necesitas aportar',ef+exEF],
+...metas.map(m=>[esc(m.n||'Meta'),`Meta: ${fmt(num(m.v))}`,m.asig]),
+...(exDeuda>0?[['Abono extra a deudas','Paga primero la de interés más alto',exDeuda]]:[]),
+['Libre para ti','Gustos, salidas, antojos',totalLibre]];
+$('sobres').innerHTML=s.filter(x=>x[2]>0||x[0]==='Libre para ti').map((x,i)=>`<div class="sob"><span class="n">${i+1}</span><div>${x[0]}<small>${x[1]}</small></div><span class="m">${fmt(x[2])}</span></div>`).join('');
+
+const ahorroT=ef+exEF+metas.reduce((a,m)=>a+m.asig,0);
+const segs=[['Fijos y día a día',fijos+vars,'#04140d'],['Deudas',deudasQ+exDeuda,'#c2183c'],['Ahorro',ahorroT,'var(--em)'],['Libre',totalLibre,'#ff9fb6']];
+const tot=Math.max(1,segs.reduce((a,x)=>a+x[1],0));
+$('bar').innerHTML=segs.map(x=>`<i style="width:${x[1]/tot*100}%;background:${x[2]}" title="${x[0]}"></i>`).join('');
+$('leg').innerHTML=segs.map(x=>`<span style="--c:${x[2]}">${x[0]} ${Math.round(x[1]/Math.max(1,ingreso)*100)}%</span>`).join('');
+const pAh=ahorroT/Math.max(1,ingreso)*100,pNec=(fijos+vars+deudasQ)/Math.max(1,ingreso)*100;
+$('regla').textContent=`Guía 50/30/20: lo ideal es que lo básico sea máximo 50–60% de tu ingreso y el ahorro al menos 10–20%. Tú: básico ${Math.round(pNec)}%, ahorro ${Math.round(pAh)}%.`;
+
+$('metasRes').innerHTML=metas.length?`<table class="stack"><thead><tr><th>Meta</th><th>Necesitas/quincena</th><th>Separa</th><th>Llegas en</th></tr></thead><tbody>${metas.map(m=>{
+const ok=m.asig>=m.req-1;const qn=m.asig>0?Math.ceil(m.falta/m.asig):null;
+return `<tr><td>${esc(m.n||'Meta')}<br><small style="color:var(--mute)">faltan ${fmt(m.falta)}</small></td><td class="num">${fmt(m.req)}</td><td class="num">${fmt(m.asig)}</td><td>${m.falta===0?'<span class="ok">¡Lista!</span>':ok?`<span class="ok">A tiempo</span>`:qn?`<span class="warn">${nombreMes(qn)}</span>`:'<span class="warn">Sin plata aún</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="hint">Agrega una meta para ver cuánto separar.</p>';
+
+const t=[];
+if(deficit>0)t.push(`<b>Lo básico supera tu ingreso seguro por ${fmt(deficit)}.</b> Mira cuáles gastos fijos puedes bajar (planes de celular, suscripciones) o busca cómo subir tu ingreso mínimo. Mientras tanto, no te comprometas con nuevas cuotas.`);
+if(extra>0)t.push(`Esta quincena ganaste ${fmt(extra)} más que tu ingreso seguro. <b>No lo gastes todo:</b> ya lo repartimos entre fondo de emergencia, deudas, metas y un premio para ti. Las quincenas buenas pagan las malas.`);
+if(efFalta>0)t.push(`Tu fondo de emergencia debería ser ${fmt(efMeta)}. Con ingresos variables es lo más importante: es lo que te salva en una quincena baja. Guárdalo en una cuenta aparte que no uses a diario.`);
+else if(efMeta>0)t.push(`<span class="ok">Tu fondo de emergencia está completo.</span> Ese 10% ahora puede ir a tus metas o a pagar deudas antes.`);
+if(deudaTotal>0)t.push(`Debes ${fmt(deudaTotal)} en total. Paga siempre la cuota completa y, cuando haya extra, abona a la deuda con el interés más alto (normalmente la tarjeta de crédito).`);
+const atr=metas.filter(m=>m.falta>0&&m.asig<m.req-1);
+if(atr.length)t.push(`No alcanza para ${atr.map(m=>esc(m.n||'una meta')).join(', ')} en la fecha que quieres. Puedes mover la fecha, bajar el valor o subir la meta en la lista si es más importante.`);
+if(pNec>60&&deficit===0)t.push(`Lo básico se lleva ${Math.round(pNec)}% de tu ingreso. Si logras bajarlo, te queda más para ahorrar.`);
+t.push('Haz el reparto <b>el mismo día que te pagan</b>, antes de gastar. Lo que queda en "Libre para ti" lo puedes gastar sin culpa.');
+$('tips').innerHTML=t.map(x=>`<li>${x}</li>`).join('');
+
+resumen=[`PRESUPUESTO QUINCENAL`,`Ingreso esta quincena: ${fmt(ingreso)} (seguro: ${fmt(base)})`,'',...s.filter(x=>x[2]>0||x[0]==='Libre para ti').map((x,i)=>`${i+1}. ${x[0].replace(/&[^;]+;/g,'')}: ${fmt(x[2])}`)].join('\n');
+}
+drawForm();calc();
+}
+</script>
+</body>
+</html>
